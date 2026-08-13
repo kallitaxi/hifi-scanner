@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>HiFi Equipment Scanner</title>
+<style>
+  :root{
+    --bg:#141210;
+    --panel:#211d19;
+    --panel2:#2a251f;
+    --line:#3a332b;
+    --accent:#e8792b;
+    --accent2:#f5b942;
+    --teal:#3fae9f;
+    --text:#f2ece2;
+    --muted:#9a8f80;
+    --ok:#6fbf73;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100dvh;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  header{
+    padding:calc(14px + env(safe-area-inset-top)) 18px 12px;
+    display:flex;align-items:center;gap:12px;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#1b1815,#141210);
+    position:sticky;top:0;z-index:5;
+  }
+  /* amplifier fascia: front panel with two knobs */
+  .logo{
+    width:42px;height:28px;border-radius:5px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    position:relative;
+  }
+  .logo::before,.logo::after{
+    content:"";position:absolute;top:8px;width:11px;height:11px;border-radius:50%;
+    background:var(--bg);border:2px solid #fff3;
+  }
+  .logo::before{left:5px}.logo::after{right:5px}
+  h1{font-size:1.05rem;font-weight:700;letter-spacing:.03em}
+  h1 small{display:block;font-size:.68rem;color:var(--muted);font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+  main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+
+  /* ---------- session warning ---------- */
+  .warn{
+    display:none;margin-bottom:14px;padding:12px 14px;border-radius:12px;
+    background:#3a2a12;border:1px solid #6b4a17;color:#f5d9a8;
+    font-size:.78rem;line-height:1.5;
+  }
+  .warn.show{display:block}
+  .warn b{color:var(--accent2)}
+
+  /* ---------- photo slots ---------- */
+  .slots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .slot{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:10px;display:flex;flex-direction:column;gap:8px;cursor:pointer;
+    transition:transform .08s ease;
+  }
+  .slot:active{transform:scale(.97)}
+  .slot .label{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .slot .check{color:var(--ok);font-size:.9rem;display:none}
+  .slot.done .check{display:inline}
+  .thumb{
+    aspect-ratio:4/3;border-radius:10px;overflow:hidden;position:relative;
+    background:var(--panel2);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb .ph{color:var(--muted);font-size:.72rem;text-align:center;line-height:1.5;padding:8px}
+  .thumb .ph .cam{font-size:1.6rem;display:block;margin-bottom:2px}
+  .slot .retake{display:none;font-size:.72rem;color:var(--accent2);text-align:center;font-weight:600}
+  .slot.done .retake{display:block}
+  .slot .slotHint{font-size:.66rem;color:var(--muted);line-height:1.45;text-align:center}
+
+  .hint{margin:14px 2px 0;font-size:.8rem;color:var(--muted);line-height:1.5;text-align:center}
+
+  /* ---------- cards / fields ---------- */
+  section.card{
+    margin-top:18px;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px;
+  }
+  section.card h2{
+    font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent2);
+    margin-bottom:12px;font-weight:700;
+  }
+  .field{margin-bottom:10px}
+  .field label{display:block;font-size:.72rem;color:var(--muted);margin-bottom:4px;letter-spacing:.05em}
+  .field input,.field select,.field textarea{
+    width:100%;padding:12px 12px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--text);font-size:16px;outline:none;
+    appearance:none;-webkit-appearance:none;font-family:inherit;
+  }
+  .field textarea{min-height:74px;resize:vertical;line-height:1.5}
+  .field select{
+    background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239a8f80' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 12px center;
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+  .placeholder{
+    border:1px dashed var(--line);border-radius:12px;padding:22px 14px;
+    text-align:center;color:var(--muted);font-size:.78rem;line-height:1.6;
+  }
+
+  /* ---------- buttons ---------- */
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .btn{
+    appearance:none;border-radius:12px;padding:13px 10px;
+    font-size:.85rem;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;
+    color:var(--text);background:var(--panel2);border:1px solid var(--line);
+    transition:transform .08s ease;display:block;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),#d3641d);border:none;color:#fff}
+  .btn.teal{background:linear-gradient(135deg,var(--teal),#2d8a7d);border:none;color:#fff}
+  .btn.wide{grid-column:1/-1}
+  .btn small{display:block;font-weight:500;font-size:.68rem;opacity:.75;margin-top:2px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn:disabled:active{transform:none}
+
+  .note{font-size:.72rem;color:var(--muted);margin-top:10px;line-height:1.5}
+
+  /* ---------- collection ---------- */
+  #collList{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+  .collItem{
+    display:flex;gap:10px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:12px;padding:10px;align-items:center;
+  }
+  .collItem .pics{display:grid;grid-template-columns:repeat(2,32px);gap:3px;flex:0 0 auto}
+  .collItem .pics img,.collItem .pics .nopic{
+    width:32px;height:24px;object-fit:cover;border-radius:4px;background:#1b1815;
+    display:flex;align-items:center;justify-content:center;font-size:.5rem;color:var(--muted);
+  }
+  .collItem .info{flex:1;min-width:0}
+  .collItem .info b{display:block;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .collItem .info span{font-size:.72rem;color:var(--muted)}
+  .collItem .acts{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+  .collItem .acts button{
+    background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;
+    font-size:.68rem;padding:5px 8px;cursor:pointer;font-weight:600;
+  }
+  .collItem .acts button.dl{color:var(--accent2);border-color:#5a4a2a}
+  #collEmpty{font-size:.78rem;color:var(--muted);text-align:center;padding:8px 0}
+
+  #toast{
+    position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);
+    background:#000c;color:#fff;padding:10px 18px;border-radius:999px;font-size:.8rem;
+    opacity:0;pointer-events:none;transition:all .25s ease;z-index:99;white-space:nowrap;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"></div>
+  <h1>HiFi Equipment Scanner<small>Four-view capture &middot; condition record</small></h1>
+</header>
+
+<main>
+
+  <div class="warn" id="warnBanner">
+    <b>Nothing is saved between visits.</b> Your collection lives in this page only.
+    Download the CSV and the equipment cards before you close the tab — closing it loses everything.
+  </div>
+
+  <div class="slots" id="slots"></div>
+
+  <p class="hint">Photograph each side of the unit. Every shot is optional,<br>but the rating plate is the one you cannot go back for.</p>
+
+  <section class="card">
+    <h2>Equipment details</h2>
+    <div class="placeholder" id="formPlaceholder">
+      The record form arrives in the next phase —<br>identity, condition, physical, completeness and notes.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Collection</h2>
+    <div class="btns" style="margin-top:0">
+      <button class="btn primary wide" id="btnAdd" disabled>＋ Add this unit to collection<small>needs the record form</small></button>
+    </div>
+    <div id="collList"></div>
+    <div id="collEmpty">No equipment added yet.</div>
+    <div class="btns">
+      <button class="btn" id="btnCard" disabled>Equipment card<small>current unit as image</small></button>
+      <button class="btn" id="btnCSV" disabled>CSV list<small>collection details</small></button>
+    </div>
+    <p class="note">Everything stays on your device — nothing is uploaded, and no account is needed.
+      The collection lives in memory for this session only.</p>
+  </section>
+
+</main>
+
+<canvas id="workCanvas" hidden></canvas>
+<div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- the four views ----------
+     Order matters: it is the order they are photographed, listed and exported. */
+  var SLOTS = [
+    { key:"front", label:"Front",        prompt:"the front" },
+    { key:"back",  label:"Back",         prompt:"the back" },
+    { key:"top",   label:"Top",          prompt:"the top" },
+    { key:"plate", label:"Rating plate", prompt:"the rating plate",
+      hint:"Serial number and voltage usually live here — often on the underside." }
+  ];
+
+  /* ---------- state ----------
+     photos holds one JPEG data URL per slot key for the unit being recorded.
+     collection holds the units added so far. Both are in memory only: no
+     localStorage, no IndexedDB, nothing leaves the device. */
+  var photos = {};
+  var collection = [];
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+  }
+
+  /* ---------- photo slots ---------- */
+  function slotMarkup(s){
+    return '<div class="label"><span>' + s.label + '</span><span class="check">&#10003; saved</span></div>' +
+           '<div class="thumb" id="thumb-' + s.key + '">' +
+             '<div class="ph"><span class="cam">&#128247;</span>Tap to photograph<br>' + s.prompt + '</div>' +
+           '</div>' +
+           (s.hint ? '<div class="slotHint">' + s.hint + '</div>' : '') +
+           '<div class="retake">Tap to retake</div>';
+  }
+
+  function renderSlots(){
+    var wrap = $("slots");
+    wrap.innerHTML = "";
+    SLOTS.forEach(function(s){
+      var el = document.createElement("div");
+      el.className = "slot";
+      el.id = "slot-" + s.key;
+      el.innerHTML = slotMarkup(s);
+      el.addEventListener("click", function(){ openCapture(s.key); });
+      wrap.appendChild(el);
+    });
+  }
+
+  /* Capture itself is phase 3. Until then the slots are visible and laid out
+     so the shell can be judged on a real phone. */
+  function openCapture(key){
+    toast("Camera capture arrives in the next phase");
+    return key;
+  }
+
+  /* ---------- collection ---------- */
+  function renderCollection(){
+    $("collEmpty").style.display = collection.length ? "none" : "block";
+    $("collList").innerHTML = "";
+    updateWarning();
+  }
+
+  /* The warning only appears once there is something to lose — a banner that is
+     always on stops being read. */
+  function updateWarning(){
+    var atRisk = collection.length > 0 || Object.keys(photos).length > 0;
+    $("warnBanner").classList.toggle("show", atRisk);
+  }
+
+  window.addEventListener("beforeunload", function(e){
+    if(!collection.length && !Object.keys(photos).length) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+
+  /* ---------- boot ---------- */
+  renderSlots();
+  renderCollection();
+})();
+</script>
+</body>
+</html>
