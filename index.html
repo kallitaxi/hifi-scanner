@@ -73,7 +73,7 @@
   .slot.done .check{display:inline}
   .thumb{
     aspect-ratio:4/3;border-radius:10px;overflow:hidden;position:relative;
-    background:var(--panel2);
+    background:var(--panel2);flex:0 0 auto;
     display:flex;align-items:center;justify-content:center;
   }
   .thumb img{width:100%;height:100%;object-fit:cover;display:block}
@@ -109,10 +109,50 @@
   .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
-  .placeholder{
-    border:1px dashed var(--line);border-radius:12px;padding:22px 14px;
-    text-align:center;color:var(--muted);font-size:.78rem;line-height:1.6;
+  /* ---------- toggles ---------- */
+  .toggle{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);
+    margin-bottom:10px;cursor:pointer;
   }
+  .toggle span{font-size:.85rem}
+  .toggle input{appearance:none;-webkit-appearance:none;width:46px;height:26px;border-radius:999px;
+    background:#1b1815;border:1px solid var(--line);position:relative;flex:0 0 auto;cursor:pointer;outline:none}
+  .toggle input::after{
+    content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+    background:var(--muted);transition:transform .15s ease,background .15s ease;
+  }
+  .toggle input:checked{background:#3d2f18;border-color:#6b4a17}
+  .toggle input:checked::after{transform:translateX(20px);background:var(--accent2)}
+
+  /* ---------- accessories tag list ---------- */
+  .tagRow{display:flex;gap:8px}
+  .tagRow input{flex:1}
+  .tagRow button{
+    flex:0 0 auto;padding:0 16px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--accent2);font-weight:700;font-size:.85rem;cursor:pointer;
+  }
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .tags:empty{display:none}
+  .tag{
+    display:inline-flex;align-items:center;gap:6px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 12px;font-size:.75rem;
+  }
+  .tag button{
+    background:none;border:none;color:var(--muted);cursor:pointer;font-size:.9rem;
+    line-height:1;padding:0 4px;
+  }
+
+  /* ---------- collapsible groups ---------- */
+  details.group{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+  details.group summary{
+    cursor:pointer;font-size:.78rem;color:var(--accent2);font-weight:700;
+    letter-spacing:.05em;list-style:none;text-transform:uppercase;
+  }
+  details.group summary::-webkit-details-marker{display:none}
+  details.group summary::before{content:"▸ "}
+  details.group[open] summary::before{content:"▾ "}
+  details.group .inner{margin-top:12px}
 
   /* ---------- buttons ---------- */
   .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -138,6 +178,7 @@
     display:flex;gap:10px;background:var(--panel2);border:1px solid var(--line);
     border-radius:12px;padding:10px;align-items:center;
   }
+  .collItem.editing{border-color:var(--accent)}
   .collItem .pics{display:grid;grid-template-columns:repeat(2,32px);gap:3px;flex:0 0 auto}
   .collItem .pics img,.collItem .pics .nopic{
     width:32px;height:24px;object-fit:cover;border-radius:4px;background:#1b1815;
@@ -182,15 +223,116 @@
 
   <section class="card">
     <h2>Equipment details</h2>
-    <div class="placeholder" id="formPlaceholder">
-      The record form arrives in the next phase —<br>identity, condition, physical, completeness and notes.
+
+    <div class="row2">
+      <div class="field">
+        <label for="brandSel">Brand</label>
+        <select id="brandSel"></select>
+        <input id="brand" type="text" placeholder="Brand name" autocomplete="off" style="display:none;margin-top:8px">
+      </div>
+      <div class="field">
+        <label for="model">Model</label>
+        <input id="model" type="text" placeholder="RS-B100, 1200 MK2, 4400&hellip;" autocomplete="off">
+      </div>
     </div>
+
+    <div class="field">
+      <label for="equipmentType">Equipment type</label>
+      <select id="equipmentType"></select>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="condition">Condition</label>
+        <select id="condition"></select>
+      </div>
+      <div class="field">
+        <label for="workingState">Working state</label>
+        <select id="workingState"></select>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="productionYear">Year</label>
+        <input id="productionYear" type="number" inputmode="numeric" placeholder="1979" min="1900" max="2100">
+      </div>
+      <div class="field">
+        <label for="productionCountry">Country</label>
+        <input id="productionCountry" type="text" placeholder="Japan" autocomplete="off">
+      </div>
+    </div>
+
+    <details class="group" id="groupPhysical">
+      <summary>Physical &amp; serial</summary>
+      <div class="inner">
+        <div class="field">
+          <label for="serialNumber">Serial number</label>
+          <input id="serialNumber" type="text" placeholder="From the rating plate" autocomplete="off">
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="voltage">Voltage</label>
+            <input id="voltage" type="text" placeholder="220V" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="powerSpecification">Power</label>
+            <input id="powerSpecification" type="text" placeholder="45W" autocomplete="off">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="weightKg">Weight (kg)</label>
+            <input id="weightKg" type="text" inputmode="decimal" placeholder="8.5" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="dimensionsMm">Dimensions (mm)</label>
+            <input id="dimensionsMm" type="text" placeholder="430 x 120 x 300" autocomplete="off">
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details class="group" id="groupCompleteness">
+      <summary>Completeness</summary>
+      <div class="inner">
+        <label class="toggle" for="originalBox"><span>Original box</span><input type="checkbox" id="originalBox"></label>
+        <label class="toggle" for="originalManual"><span>Original manual</span><input type="checkbox" id="originalManual"></label>
+        <div class="field" style="margin-bottom:0">
+          <label for="accessoryInput">Accessories</label>
+          <div class="tagRow">
+            <input id="accessoryInput" type="text" placeholder="Remote, dust cover, cables&hellip;" autocomplete="off">
+            <button type="button" id="accessoryAdd">Add</button>
+          </div>
+          <div class="tags" id="accessoryTags"></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="group" id="groupNotes">
+      <summary>Notes</summary>
+      <div class="inner">
+        <div class="field">
+          <label for="briefDescription">Brief description</label>
+          <textarea id="briefDescription" placeholder="One or two lines about the unit"></textarea>
+        </div>
+        <div class="field">
+          <label for="notableFeatures">Notable features</label>
+          <textarea id="notableFeatures" placeholder="Three heads, dbx, direct drive&hellip;"></textarea>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="technicalNotes">Technical notes</label>
+          <textarea id="technicalNotes" placeholder="Belts perished, needs recap, hum on left channel&hellip;"></textarea>
+        </div>
+      </div>
+    </details>
   </section>
 
   <section class="card">
     <h2>Collection</h2>
     <div class="btns" style="margin-top:0">
-      <button class="btn primary wide" id="btnAdd" disabled>＋ Add this unit to collection<small>needs the record form</small></button>
+      <button class="btn primary wide" id="btnAdd">＋ Add this unit to collection<small>saves the photos and details above</small></button>
+      <button class="btn wide" id="btnCancelEdit" style="display:none">Cancel edit<small>leave the unit as it was</small></button>
     </div>
     <div id="collList"></div>
     <div id="collEmpty">No equipment added yet.</div>
@@ -221,12 +363,44 @@
       hint:"Serial number and voltage usually live here — often on the underside." }
   ];
 
+  /* ---------- vocabularies ----------
+     Values are the enum values used by cassette-hifi-site (CollectionItem /
+     HifiEquipmentDetails), so an importer never has to translate. Labels are
+     what a human reads on screen. */
+  var EQUIPMENT_TYPES = [
+    ["amplifier","Amplifier"], ["receiver","Receiver"], ["cassette_deck","Cassette deck"],
+    ["turntable","Turntable"], ["tuner","Tuner"], ["cd_player","CD player"],
+    ["speaker","Speaker"], ["other","Other"]
+  ];
+  var CONDITIONS = [
+    ["mint","Mint"], ["very_good","Very good"], ["good","Good"], ["fair","Fair"], ["poor","Poor"]
+  ];
+  var WORKING_STATES = [
+    ["working","Working"], ["partial","Partial"], ["needs_service","Needs service"],
+    ["non_functional","Non-functional"], ["untested","Untested"]
+  ];
+
+  /* Hand-curated: vintage hifi has no equivalent of the blank-tape catalogue
+     that fed tape-scanner's dropdowns. "Other" always escapes to free text. */
+  var BRANDS = [
+    "Accuphase","Acoustic Research","Adcom","Aiwa","Akai","Arcam","Audiolab","Audio-Technica",
+    "Bang & Olufsen","Bose","Braun","Cambridge Audio","Carver","Denon","Dual","Dynaco","Fisher",
+    "Grundig","Harman Kardon","Hitachi","JBL","JVC","KEF","Kenwood","Klipsch","Linn","Luxman",
+    "Marantz","McIntosh","Meridian","Micro Seiki","Mission","Mitsubishi","NAD","Naim","Nakamichi",
+    "Onkyo","Optonica","Philips","Pioneer","Quad","Realistic","Rega","Revox","Rotel","Saba",
+    "Sansui","Sanyo","Scott","Sharp","Sherwood","Sony","Studer","Tandberg","TEAC","Technics",
+    "Telefunken","Thorens","Toshiba","Uher","Wharfedale","Yamaha"
+  ];
+  var OTHER = "__other__";
+
   /* ---------- state ----------
      photos holds one JPEG data URL per slot key for the unit being recorded.
      collection holds the units added so far. Both are in memory only: no
      localStorage, no IndexedDB, nothing leaves the device. */
   var photos = {};
+  var accessories = [];
   var collection = [];
+  var editingIndex = null;      // null = adding a new unit
 
   var $ = function(id){ return document.getElementById(id); };
 
@@ -239,6 +413,78 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2200);
   }
+
+  /* ---------- select building ---------- */
+  function opt(sel,val,text){
+    var o = document.createElement("option");
+    o.value = val; o.textContent = text;
+    sel.appendChild(o);
+  }
+  function fillSelect(sel,pairs,placeholder){
+    sel.innerHTML = "";
+    opt(sel,"",placeholder);
+    pairs.forEach(function(p){ opt(sel,p[0],p[1]); });
+  }
+  function labelFor(pairs,value){
+    for(var i=0;i<pairs.length;i++){ if(pairs[i][0]===value) return pairs[i][1]; }
+    return "";
+  }
+
+  function buildSelects(){
+    fillSelect($("equipmentType"), EQUIPMENT_TYPES, "— choose type —");
+    fillSelect($("condition"),     CONDITIONS,      "— choose condition —");
+    fillSelect($("workingState"),  WORKING_STATES,  "— choose state —");
+
+    var bs = $("brandSel");
+    bs.innerHTML = "";
+    opt(bs,"","— choose brand —");
+    BRANDS.forEach(function(b){ opt(bs,b,b); });
+    opt(bs,OTHER,"Other…");
+  }
+
+  /* Choosing "Other" reveals a free-text box so no unit is ever blocked by a
+     brand missing from the list. */
+  $("brandSel").addEventListener("change", function(){
+    var isOther = $("brandSel").value === OTHER;
+    $("brand").style.display = isOther ? "" : "none";
+    if(isOther){ $("brand").value = ""; $("brand").focus(); }
+  });
+
+  function currentBrand(){
+    var sel = $("brandSel").value;
+    if(sel === OTHER) return $("brand").value.trim();
+    return sel;
+  }
+
+  /* ---------- accessories ---------- */
+  function renderAccessories(){
+    var wrap = $("accessoryTags");
+    wrap.innerHTML = "";
+    accessories.forEach(function(a,i){
+      var el = document.createElement("span");
+      el.className = "tag";
+      el.appendChild(document.createTextNode(a));
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-label","Remove " + a);
+      b.textContent = "×";
+      b.addEventListener("click", function(){ accessories.splice(i,1); renderAccessories(); });
+      el.appendChild(b);
+      wrap.appendChild(el);
+    });
+  }
+  function addAccessory(){
+    var v = $("accessoryInput").value.trim();
+    if(!v) return;
+    if(accessories.indexOf(v) === -1) accessories.push(v);
+    $("accessoryInput").value = "";
+    renderAccessories();
+    updateWarning();
+  }
+  $("accessoryAdd").addEventListener("click", addAccessory);
+  $("accessoryInput").addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); addAccessory(); }
+  });
 
   /* ---------- photo slots ---------- */
   function slotMarkup(s){
@@ -261,6 +507,23 @@
       el.addEventListener("click", function(){ openCapture(s.key); });
       wrap.appendChild(el);
     });
+    SLOTS.forEach(function(s){ if(photos[s.key]) paintSlot(s.key); });
+  }
+
+  function paintSlot(key){
+    var s = slotFor(key);
+    var thumb = $("thumb-" + key);
+    if(!thumb) return;
+    thumb.innerHTML = "";
+    var img = document.createElement("img");
+    img.alt = s.label + " of the unit";
+    img.src = photos[key];
+    thumb.appendChild(img);
+    $("slot-" + key).classList.add("done");
+  }
+  function slotFor(key){
+    for(var i=0;i<SLOTS.length;i++){ if(SLOTS[i].key === key) return SLOTS[i]; }
+    return { key:key, label:key, prompt:key };
   }
 
   /* Capture itself is phase 3. Until then the slots are visible and laid out
@@ -270,27 +533,214 @@
     return key;
   }
 
+  /* ---------- the record ----------
+     Field names mirror cassette-hifi-site's CollectionItem and
+     HifiEquipmentDetails so a future importer needs no mapping. */
+  function readForm(){
+    return {
+      brand:              currentBrand(),
+      model:              $("model").value.trim(),
+      equipmentType:      $("equipmentType").value,
+      productionYear:     $("productionYear").value.trim(),
+      productionCountry:  $("productionCountry").value.trim(),
+      condition:          $("condition").value,
+      workingState:       $("workingState").value,
+      serialNumber:       $("serialNumber").value.trim(),
+      voltage:            $("voltage").value.trim(),
+      powerSpecification: $("powerSpecification").value.trim(),
+      weightKg:           $("weightKg").value.trim(),
+      dimensionsMm:       $("dimensionsMm").value.trim(),
+      originalBox:        $("originalBox").checked,
+      originalManual:     $("originalManual").checked,
+      accessories:        accessories.slice(),
+      briefDescription:   $("briefDescription").value.trim(),
+      notableFeatures:    $("notableFeatures").value.trim(),
+      technicalNotes:     $("technicalNotes").value.trim()
+    };
+  }
+
+  function writeForm(d){
+    var known = BRANDS.indexOf(d.brand) !== -1;
+    $("brandSel").value = d.brand ? (known ? d.brand : OTHER) : "";
+    $("brand").style.display = (d.brand && !known) ? "" : "none";
+    $("brand").value = (d.brand && !known) ? d.brand : "";
+
+    $("model").value              = d.model || "";
+    $("equipmentType").value      = d.equipmentType || "";
+    $("productionYear").value     = d.productionYear || "";
+    $("productionCountry").value  = d.productionCountry || "";
+    $("condition").value          = d.condition || "";
+    $("workingState").value       = d.workingState || "";
+    $("serialNumber").value       = d.serialNumber || "";
+    $("voltage").value            = d.voltage || "";
+    $("powerSpecification").value = d.powerSpecification || "";
+    $("weightKg").value           = d.weightKg || "";
+    $("dimensionsMm").value       = d.dimensionsMm || "";
+    $("originalBox").checked      = !!d.originalBox;
+    $("originalManual").checked   = !!d.originalManual;
+    $("briefDescription").value   = d.briefDescription || "";
+    $("notableFeatures").value    = d.notableFeatures || "";
+    $("technicalNotes").value     = d.technicalNotes || "";
+
+    accessories = (d.accessories || []).slice();
+    renderAccessories();
+  }
+
+  function blankRecord(){
+    return { brand:"", model:"", equipmentType:"", productionYear:"", productionCountry:"",
+             condition:"", workingState:"", serialNumber:"", voltage:"", powerSpecification:"",
+             weightKg:"", dimensionsMm:"", originalBox:false, originalManual:false,
+             accessories:[], briefDescription:"", notableFeatures:"", technicalNotes:"" };
+  }
+
+  function unitTitle(d){
+    return [d.brand, d.model].filter(Boolean).join(" ") || "Unknown unit";
+  }
+  function unitSub(d){
+    return [labelFor(EQUIPMENT_TYPES,d.equipmentType),
+            labelFor(CONDITIONS,d.condition),
+            labelFor(WORKING_STATES,d.workingState)].filter(Boolean).join(" · ");
+  }
+
+  /* A record with no brand and no model cannot be told apart from any other
+     later, so that is the one thing worth insisting on. Photos stay optional. */
+  function recordIsEmpty(d){
+    return !d.brand && !d.model;
+  }
+
+  function resetCurrent(){
+    photos = {};
+    accessories = [];
+    writeForm(blankRecord());
+    renderSlots();
+    updateWarning();
+  }
+
   /* ---------- collection ---------- */
+  $("btnAdd").addEventListener("click", function(){
+    var d = readForm();
+    if(recordIsEmpty(d)){ toast("Give it a brand or a model first"); return; }
+    var unit = { photos:photos, d:d };
+    if(editingIndex === null){
+      collection.push(unit);
+      toast("Added: " + unitTitle(d));
+    } else {
+      collection[editingIndex] = unit;
+      toast("Updated: " + unitTitle(d));
+      setEditing(null);
+    }
+    resetCurrent();
+    renderCollection();
+    window.scrollTo({ top:0, behavior:"smooth" });
+  });
+
+  $("btnCancelEdit").addEventListener("click", function(){
+    setEditing(null);
+    resetCurrent();
+    renderCollection();
+  });
+
+  function setEditing(i){
+    editingIndex = i;
+    var editing = i !== null;
+    $("btnAdd").innerHTML = editing
+      ? 'Save changes<small>updates the unit below</small>'
+      : '＋ Add this unit to collection<small>saves the photos and details above</small>';
+    $("btnCancelEdit").style.display = editing ? "" : "none";
+  }
+
+  function editItem(i){
+    var it = collection[i];
+    if(!it) return;
+    photos = {};
+    Object.keys(it.photos).forEach(function(k){ photos[k] = it.photos[k]; });
+    writeForm(it.d);
+    renderSlots();
+    setEditing(i);
+    renderCollection();
+    updateWarning();
+    window.scrollTo({ top:0, behavior:"smooth" });
+  }
+
+  function removeItem(i){
+    collection.splice(i,1);
+    if(editingIndex === i) { setEditing(null); resetCurrent(); }
+    else if(editingIndex !== null && editingIndex > i) editingIndex--;
+    renderCollection();
+  }
+
   function renderCollection(){
+    var list = $("collList");
     $("collEmpty").style.display = collection.length ? "none" : "block";
-    $("collList").innerHTML = "";
+    list.innerHTML = "";
+
+    collection.forEach(function(item,i){
+      var el = document.createElement("div");
+      el.className = "collItem" + (editingIndex === i ? " editing" : "");
+
+      var pics = document.createElement("div");
+      pics.className = "pics";
+      SLOTS.forEach(function(s){
+        if(item.photos[s.key]){
+          var img = document.createElement("img");
+          img.src = item.photos[s.key];
+          img.alt = s.label;
+          pics.appendChild(img);
+        } else {
+          var no = document.createElement("div");
+          no.className = "nopic";
+          no.textContent = "—";
+          pics.appendChild(no);
+        }
+      });
+
+      var info = document.createElement("div");
+      info.className = "info";
+      var b = document.createElement("b");
+      b.textContent = unitTitle(item.d);
+      var sp = document.createElement("span");
+      sp.textContent = unitSub(item.d) || "—";
+      info.appendChild(b); info.appendChild(sp);
+
+      var acts = document.createElement("div");
+      acts.className = "acts";
+      var eb = document.createElement("button");
+      eb.textContent = "edit";
+      eb.addEventListener("click", function(){ editItem(i); });
+      var rb = document.createElement("button");
+      rb.textContent = "remove";
+      rb.addEventListener("click", function(){ removeItem(i); });
+      acts.appendChild(eb); acts.appendChild(rb);
+
+      el.appendChild(pics); el.appendChild(info); el.appendChild(acts);
+      list.appendChild(el);
+    });
+
     updateWarning();
   }
 
   /* The warning only appears once there is something to lose — a banner that is
      always on stops being read. */
   function updateWarning(){
-    var atRisk = collection.length > 0 || Object.keys(photos).length > 0;
+    var atRisk = collection.length > 0 ||
+                 Object.keys(photos).length > 0 ||
+                 !recordIsEmpty(readForm());
     $("warnBanner").classList.toggle("show", atRisk);
   }
 
+  ["brand","model","brandSel"].forEach(function(id){
+    $(id).addEventListener("input", updateWarning);
+    $(id).addEventListener("change", updateWarning);
+  });
+
   window.addEventListener("beforeunload", function(e){
-    if(!collection.length && !Object.keys(photos).length) return;
+    if(!collection.length && !Object.keys(photos).length && recordIsEmpty(readForm())) return;
     e.preventDefault();
     e.returnValue = "";
   });
 
   /* ---------- boot ---------- */
+  buildSelects();
   renderSlots();
   renderCollection();
 })();
