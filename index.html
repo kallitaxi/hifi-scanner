@@ -76,7 +76,7 @@
     background:var(--panel2);flex:0 0 auto;
     display:flex;align-items:center;justify-content:center;
   }
-  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb img{width:100%;height:100%;object-fit:contain;display:block;background:#1b1815}
   .thumb .ph{color:var(--muted);font-size:.72rem;text-align:center;line-height:1.5;padding:8px}
   .thumb .ph .cam{font-size:1.6rem;display:block;margin-bottom:2px}
   .slot .retake{display:none;font-size:.72rem;color:var(--accent2);text-align:center;font-weight:600}
@@ -194,6 +194,71 @@
   }
   .collItem .acts button.dl{color:var(--accent2);border-color:#5a4a2a}
   #collEmpty{font-size:.78rem;color:var(--muted);text-align:center;padding:8px 0}
+
+  /* ---------- camera view ---------- */
+  #camView{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column}
+  #camView.open{display:flex}
+  .camStage{position:relative;flex:1;overflow:hidden;background:#000}
+  #video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  .camLabel{
+    position:absolute;left:0;right:0;text-align:center;color:#fff;
+    font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:.85rem;
+    text-shadow:0 1px 4px #000;pointer-events:none;
+  }
+  .camLabel span{background:rgba(0,0,0,.45);padding:6px 14px;border-radius:999px}
+  .camBar{
+    background:#000;padding:14px 20px calc(18px + env(safe-area-inset-bottom));
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .camBar .side{width:84px;color:#bbb;font-size:.8rem;background:none;border:none;font-weight:600;cursor:pointer}
+  #shutter{
+    width:70px;height:70px;border-radius:50%;border:5px solid #fff;background:var(--accent);
+    cursor:pointer;transition:transform .08s ease;flex:0 0 auto;
+  }
+  #shutter:active{transform:scale(.9)}
+
+  /* ---------- crop view ---------- */
+  #cropView{position:fixed;inset:0;background:#000;z-index:60;display:none;flex-direction:column}
+  #cropView.open{display:flex}
+  .cropStage{position:relative;flex:1;overflow:hidden;touch-action:none;background:#000}
+  #cropImg{position:absolute;left:0;top:0;user-select:none;-webkit-user-drag:none;pointer-events:none}
+  .dim{position:absolute;background:rgba(0,0,0,.55);pointer-events:none}
+  #cropRect{
+    position:absolute;border:2px solid var(--accent2);
+    box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none;
+    background:
+      linear-gradient(to right,transparent 33.33%,rgba(245,185,66,.25) 33.33%,rgba(245,185,66,.25) calc(33.33% + 1px),transparent calc(33.33% + 1px),transparent 66.66%,rgba(245,185,66,.25) 66.66%,rgba(245,185,66,.25) calc(66.66% + 1px),transparent calc(66.66% + 1px)),
+      linear-gradient(to bottom,transparent 33.33%,rgba(245,185,66,.25) 33.33%,rgba(245,185,66,.25) calc(33.33% + 1px),transparent calc(33.33% + 1px),transparent 66.66%,rgba(245,185,66,.25) 66.66%,rgba(245,185,66,.25) calc(66.66% + 1px),transparent calc(66.66% + 1px));
+  }
+  #cropRect .h{position:absolute;width:26px;height:26px;border-color:var(--accent2);border-style:solid;border-width:0}
+  #cropRect .tl{top:-2px;left:-2px;border-top-width:5px;border-left-width:5px}
+  #cropRect .tr{top:-2px;right:-2px;border-top-width:5px;border-right-width:5px}
+  #cropRect .bl{bottom:-2px;left:-2px;border-bottom-width:5px;border-left-width:5px}
+  #cropRect .br{bottom:-2px;right:-2px;border-bottom-width:5px;border-right-width:5px}
+  .cropHint{
+    position:absolute;left:0;right:0;text-align:center;color:#fff;font-size:.8rem;
+    font-weight:600;text-shadow:0 1px 4px #000;z-index:3;pointer-events:none;
+  }
+  .cropHint span{background:rgba(0,0,0,.45);padding:6px 14px;border-radius:999px}
+  .cropBar{
+    background:#000;padding:14px 20px calc(18px + env(safe-area-inset-bottom));
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .cropBar .side{width:94px;color:#bbb;font-size:.85rem;background:none;border:none;font-weight:600;cursor:pointer}
+  #cropOk{
+    background:linear-gradient(135deg,var(--accent),#d3641d);color:#fff;border:none;
+    border-radius:999px;padding:14px 30px;font-size:.95rem;font-weight:700;cursor:pointer;flex:0 0 auto;
+  }
+
+  @media (orientation: landscape){
+    #camView.open,#cropView.open{flex-direction:row}
+    .camBar,.cropBar{
+      flex-direction:column-reverse;justify-content:center;gap:26px;
+      width:118px;padding:14px calc(10px + env(safe-area-inset-right)) 14px 10px;
+    }
+    .camBar .side,.cropBar .side{width:auto;text-align:center !important}
+    #cropOk{padding:14px 16px;font-size:.85rem}
+  }
 
   #toast{
     position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);
@@ -346,6 +411,38 @@
 
 </main>
 
+<!-- live camera -->
+<div id="camView">
+  <div class="camStage" id="camStage">
+    <video id="video" autoplay playsinline muted></video>
+    <div class="camLabel" id="camLabel" style="top:calc(14px + env(safe-area-inset-top))"><span></span></div>
+  </div>
+  <div class="camBar">
+    <button class="side" id="camCancel">Cancel</button>
+    <button id="shutter" aria-label="Take photo"></button>
+    <button class="side" style="text-align:right" id="camPick">Photo<br>library</button>
+  </div>
+</div>
+
+<!-- crop: the photo is fixed, the frame moves -->
+<div id="cropView">
+  <div class="cropStage" id="cropStage">
+    <img id="cropImg" alt="">
+    <div class="dim" id="dimT"></div><div class="dim" id="dimB"></div>
+    <div class="dim" id="dimL"></div><div class="dim" id="dimR"></div>
+    <div id="cropRect">
+      <div class="h tl"></div><div class="h tr"></div><div class="h bl"></div><div class="h br"></div>
+    </div>
+    <div class="cropHint" style="top:calc(14px + env(safe-area-inset-top))"><span id="cropHintText"></span></div>
+  </div>
+  <div class="cropBar">
+    <button class="side" id="cropCancel">Cancel</button>
+    <button id="cropOk">Use photo</button>
+    <button class="side" style="text-align:right" id="cropRetake">Retake</button>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" capture="environment" hidden>
 <canvas id="workCanvas" hidden></canvas>
 <div id="toast"></div>
 
@@ -362,6 +459,12 @@
     { key:"plate", label:"Rating plate", prompt:"the rating plate",
       hint:"Serial number and voltage usually live here — often on the underside." }
   ];
+
+  /* Longest edge of a stored photo. Four shots per unit against tape-scanner's
+     two, all held in memory with no persistence, so this is deliberately
+     smaller than tape-scanner's 1200px: roughly 1 MB per unit. */
+  var MAX_EDGE = 1000;
+  var JPEG_QUALITY = 0.85;
 
   /* ---------- vocabularies ----------
      Values are the enum values used by cassette-hifi-site (CollectionItem /
@@ -401,6 +504,7 @@
   var accessories = [];
   var collection = [];
   var editingIndex = null;      // null = adding a new unit
+  var currentSlot = null;       // slot being photographed
 
   var $ = function(id){ return document.getElementById(id); };
 
@@ -487,6 +591,11 @@
   });
 
   /* ---------- photo slots ---------- */
+  function slotFor(key){
+    for(var i=0;i<SLOTS.length;i++){ if(SLOTS[i].key === key) return SLOTS[i]; }
+    return { key:key, label:key, prompt:key };
+  }
+
   function slotMarkup(s){
     return '<div class="label"><span>' + s.label + '</span><span class="check">&#10003; saved</span></div>' +
            '<div class="thumb" id="thumb-' + s.key + '">' +
@@ -521,17 +630,245 @@
     thumb.appendChild(img);
     $("slot-" + key).classList.add("done");
   }
-  function slotFor(key){
-    for(var i=0;i<SLOTS.length;i++){ if(SLOTS[i].key === key) return SLOTS[i]; }
-    return { key:key, label:key, prompt:key };
+
+  function setPhoto(key,dataUrl){
+    photos[key] = dataUrl;
+    paintSlot(key);
+    updateWarning();
+    toast(slotFor(key).label + " saved");
   }
 
-  /* Capture itself is phase 3. Until then the slots are visible and laid out
-     so the shell can be judged on a real phone. */
+  /* ---------- capture ----------
+     Live camera when the browser allows it, the phone's own camera app or photo
+     library otherwise. Either way the shot lands on the crop screen. */
+  var stream = null;
+  var liveCameraBlocked = false;
+
   function openCapture(key){
-    toast("Camera capture arrives in the next phase");
-    return key;
+    currentSlot = key;
+    if(liveCameraBlocked || !window.isSecureContext ||
+       !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      pickFile();
+      return;
+    }
+    $("camLabel").querySelector("span").textContent = slotFor(key).label;
+    $("shutter").style.display = "";
+    $("camView").classList.add("open");
+    navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:{ideal:"environment"}, width:{ideal:1920}, height:{ideal:1080} },
+      audio:false
+    }).then(function(s){
+      stream = s;
+      $("video").srcObject = s;
+      var p = $("video").play();
+      if(p && p.catch) p.catch(function(){});
+    }).catch(function(){
+      /* Refused, unavailable, or already in use. The picker is NOT opened from
+         here: iOS only honours file-input clicks inside a real user gesture, and
+         this runs after the promise settles. So the view stays up with the
+         shutter hidden and the user taps Photo library, which is a gesture. The
+         flag makes every later slot skip the live camera entirely, so the tap on
+         the slot itself opens the picker. */
+      liveCameraBlocked = true;
+      $("shutter").style.display = "none";
+      $("camLabel").querySelector("span").textContent = "Camera unavailable — tap Photo library";
+      toast("Camera blocked — use Photo library");
+    });
   }
+
+  function closeCamera(){
+    $("camView").classList.remove("open");
+    if(stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+    $("video").srcObject = null;
+  }
+
+  function pickFile(){
+    var fi = $("fileInput");
+    fi.value = "";
+    fi.click();
+  }
+
+  $("camCancel").addEventListener("click", closeCamera);
+  $("camPick").addEventListener("click", function(){ closeCamera(); pickFile(); });
+
+  $("shutter").addEventListener("click", function(){
+    var v = $("video");
+    if(!stream || !v.videoWidth){ toast("Camera not ready yet"); return; }
+    var c = $("workCanvas");
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext("2d").drawImage(v,0,0);
+    var full = c.toDataURL("image/jpeg",0.95);   // full frame; the crop screen trims it
+    closeCamera();
+    openCrop(full);
+  });
+
+  $("fileInput").addEventListener("change", function(){
+    var f = $("fileInput").files && $("fileInput").files[0];
+    if(!f) return;
+    var r = new FileReader();
+    r.onload = function(){ openCrop(r.result); };
+    r.readAsDataURL(f);
+  });
+
+  /* ---------- crop ----------
+     Hifi equipment has no single shape — a deck is wide, a speaker is tall, a
+     rating plate is a small rectangle — so the frame is free-form: drag it to
+     move, drag a corner to resize. It starts as the whole photo, so "Use photo"
+     straight away keeps everything. */
+  var cropView = $("cropView"), cropStage = $("cropStage"), cropImg = $("cropImg");
+  var fit = { scale:1, ox:0, oy:0, w:0, h:0 };   // how the photo sits in the stage
+  var rect = { x:0, y:0, w:0, h:0 };             // the frame, in stage pixels
+  var MIN_RECT = 44;
+
+  function layoutCropImage(){
+    var sw = cropStage.clientWidth, sh = cropStage.clientHeight;
+    var nw = cropImg.naturalWidth, nh = cropImg.naturalHeight;
+    if(!nw || !sw) return;
+    var scale = Math.min(sw/nw, sh/nh);          // contain: the whole photo is visible
+    var w = nw*scale, h = nh*scale;
+    fit = { scale:scale, ox:(sw-w)/2, oy:(sh-h)/2, w:w, h:h };
+    cropImg.style.left = fit.ox + "px";
+    cropImg.style.top  = fit.oy + "px";
+    cropImg.style.width = w + "px";
+    cropImg.style.height = h + "px";
+  }
+
+  function resetRect(){
+    rect = { x:fit.ox, y:fit.oy, w:fit.w, h:fit.h };
+  }
+
+  function clampRect(){
+    if(rect.w < MIN_RECT) rect.w = MIN_RECT;
+    if(rect.h < MIN_RECT) rect.h = MIN_RECT;
+    if(rect.w > fit.w) rect.w = fit.w;
+    if(rect.h > fit.h) rect.h = fit.h;
+    if(rect.x < fit.ox) rect.x = fit.ox;
+    if(rect.y < fit.oy) rect.y = fit.oy;
+    if(rect.x + rect.w > fit.ox + fit.w) rect.x = fit.ox + fit.w - rect.w;
+    if(rect.y + rect.h > fit.oy + fit.h) rect.y = fit.oy + fit.h - rect.h;
+  }
+
+  function paintRect(){
+    var el = $("cropRect");
+    el.style.left = rect.x + "px";
+    el.style.top = rect.y + "px";
+    el.style.width = rect.w + "px";
+    el.style.height = rect.h + "px";
+    var sw = cropStage.clientWidth, sh = cropStage.clientHeight;
+    setBox("dimT", 0, 0, sw, rect.y);
+    setBox("dimB", 0, rect.y + rect.h, sw, sh - rect.y - rect.h);
+    setBox("dimL", 0, rect.y, rect.x, rect.h);
+    setBox("dimR", rect.x + rect.w, rect.y, sw - rect.x - rect.w, rect.h);
+  }
+  function setBox(id,x,y,w,h){
+    var el = $(id);
+    el.style.left = x + "px"; el.style.top = y + "px";
+    el.style.width = Math.max(0,w) + "px"; el.style.height = Math.max(0,h) + "px";
+  }
+
+  function openCrop(dataUrl){
+    $("cropHintText").textContent = "Drag the frame · " + slotFor(currentSlot).label;
+    cropView.classList.add("open");
+    cropImg.onload = function(){
+      layoutCropImage();
+      resetRect();
+      paintRect();
+    };
+    cropImg.src = dataUrl;
+  }
+  function closeCrop(){
+    cropView.classList.remove("open");
+    cropImg.src = "";
+  }
+  $("cropCancel").addEventListener("click", closeCrop);
+  $("cropRetake").addEventListener("click", function(){ closeCrop(); openCapture(currentSlot); });
+
+  window.addEventListener("resize", function(){
+    if(!cropView.classList.contains("open")) return;
+    layoutCropImage(); resetRect(); paintRect();
+  });
+
+  /* Pointer events cover finger and mouse in one path. Grab a corner to resize,
+     anywhere inside to move. */
+  var drag = null;
+  function stagePoint(e){
+    var r = cropStage.getBoundingClientRect();
+    return { x:e.clientX - r.left, y:e.clientY - r.top };
+  }
+  function cornerAt(p){
+    var near = 34;
+    var corners = [
+      ["tl", rect.x,          rect.y],
+      ["tr", rect.x+rect.w,   rect.y],
+      ["bl", rect.x,          rect.y+rect.h],
+      ["br", rect.x+rect.w,   rect.y+rect.h]
+    ];
+    for(var i=0;i<corners.length;i++){
+      if(Math.hypot(p.x-corners[i][1], p.y-corners[i][2]) <= near) return corners[i][0];
+    }
+    return null;
+  }
+  cropStage.addEventListener("pointerdown", function(e){
+    if(!cropView.classList.contains("open")) return;
+    var p = stagePoint(e);
+    var corner = cornerAt(p);
+    var inside = p.x >= rect.x && p.x <= rect.x+rect.w && p.y >= rect.y && p.y <= rect.y+rect.h;
+    if(!corner && !inside) return;
+    drag = { mode: corner || "move", p:p, start:{x:rect.x,y:rect.y,w:rect.w,h:rect.h} };
+    cropStage.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  cropStage.addEventListener("pointermove", function(e){
+    if(!drag) return;
+    var p = stagePoint(e);
+    var dx = p.x - drag.p.x, dy = p.y - drag.p.y, s = drag.start;
+    if(drag.mode === "move"){
+      rect.x = s.x + dx; rect.y = s.y + dy;
+      rect.w = s.w; rect.h = s.h;
+    } else {
+      var left = s.x, top = s.y, right = s.x + s.w, bottom = s.y + s.h;
+      if(drag.mode === "tl"){ left = s.x + dx; top = s.y + dy; }
+      if(drag.mode === "tr"){ right = right + dx; top = s.y + dy; }
+      if(drag.mode === "bl"){ left = s.x + dx; bottom = bottom + dy; }
+      if(drag.mode === "br"){ right = right + dx; bottom = bottom + dy; }
+      /* Keep the frame inside the photo before it is turned back into x/y/w/h,
+         otherwise a corner dragged past the edge flips the rectangle. */
+      left   = Math.max(fit.ox, Math.min(left,   right - MIN_RECT));
+      top    = Math.max(fit.oy, Math.min(top,    bottom - MIN_RECT));
+      right  = Math.min(fit.ox + fit.w, Math.max(right,  left + MIN_RECT));
+      bottom = Math.min(fit.oy + fit.h, Math.max(bottom, top + MIN_RECT));
+      rect = { x:left, y:top, w:right-left, h:bottom-top };
+    }
+    clampRect(); paintRect();
+    e.preventDefault();
+  });
+  function endDrag(){ drag = null; }
+  cropStage.addEventListener("pointerup", endDrag);
+  cropStage.addEventListener("pointercancel", endDrag);
+
+  $("cropOk").addEventListener("click", function(){
+    if(!cropImg.naturalWidth) return;
+    /* frame (stage px) -> source photo px */
+    var sx = (rect.x - fit.ox)/fit.scale;
+    var sy = (rect.y - fit.oy)/fit.scale;
+    var sw = rect.w/fit.scale;
+    var sh = rect.h/fit.scale;
+
+    /* Downscale to MAX_EDGE on the long side, but never upscale a small crop. */
+    var outW = sw, outH = sh;
+    if(Math.max(sw,sh) > MAX_EDGE){
+      var f = MAX_EDGE/Math.max(sw,sh);
+      outW = sw*f; outH = sh*f;
+    }
+    outW = Math.max(1, Math.round(outW));
+    outH = Math.max(1, Math.round(outH));
+
+    var c = $("workCanvas");
+    c.width = outW; c.height = outH;
+    c.getContext("2d").drawImage(cropImg, sx, sy, sw, sh, 0, 0, outW, outH);
+    setPhoto(currentSlot, c.toDataURL("image/jpeg", JPEG_QUALITY));
+    closeCrop();
+  });
 
   /* ---------- the record ----------
      Field names mirror cassette-hifi-site's CollectionItem and
